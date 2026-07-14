@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- PWA / App settings -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f7f7f7">
+    <title>コーデ記録</title>
+    <style>
+        :root {
+            --bg-color: #f7f7f7;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-muted: #777777;
+            --primary: #8a7b66; /* Chic brownish color */
+            --danger: #d9534f;
+        }
+        * { box-sizing: border-box; font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif; }
+        body { margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-main); -webkit-font-smoothing: antialiased; }
+        
+        /* Header */
+        header { background-color: var(--card-bg); padding: 16px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; font-size: 18px; color: var(--primary); font-weight: bold; }
+        header button { background-color: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 20px; font-size: 14px; font-weight: bold; cursor: pointer; }
+        
+        /* Main Container */
+        main { padding: 16px; padding-bottom: 80px; }
+        
+        /* Outfit Card */
+        .card { background-color: var(--card-bg); border-radius: 12px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .card-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        .card-header h2 { margin: 0; font-size: 18px; }
+        .card-actions button { background: none; border: none; font-size: 14px; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
+        .btn-edit { color: var(--primary); background-color: #f0ede9; }
+        .btn-delete { color: var(--danger); background-color: #fbebed; margin-left: 8px; }
+        
+        .item-row { display: flex; margin-bottom: 8px; font-size: 14px; }
+        .item-label { width: 80px; color: var(--text-muted); font-weight: bold; flex-shrink: 0; }
+        .item-value { flex-grow: 1; }
+        .memo-box { background-color: var(--bg-color); padding: 10px; border-radius: 8px; font-size: 13px; margin-top: 12px; color: var(--text-muted); }
+        
+        /* Modal Form */
+        #form-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: var(--card-bg); z-index: 100; overflow-y: auto; flex-direction: column; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px; border-bottom: 1px solid #eee; position: sticky; top: 0; background: white; }
+        .modal-header h2 { margin: 0; font-size: 18px; }
+        .btn-close { background: none; border: none; font-size: 16px; color: var(--text-muted); cursor: pointer; }
+        
+        .form-body { padding: 16px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: bold; color: var(--primary); }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; background-color: #fafafa; -webkit-appearance: none; }
+        .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--primary); background-color: #fff; }
+        .form-group textarea { height: 100px; resize: none; }
+        
+        .btn-save { width: 100%; background-color: var(--primary); color: white; border: none; padding: 16px; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; margin-bottom: 40px; }
+        
+        /* Empty State */
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Myコーデ記録</h1>
+        <button onclick="openForm()">＋ 追加</button>
+    </header>
+
+    <main id="outfit-list">
+        <!-- コーデ一覧がここに表示されます -->
+    </main>
+
+    <!-- 入力・編集フォーム (フルスクリーンモーダル) -->
+    <div id="form-modal">
+        <div class="modal-header">
+            <button class="btn-close" onclick="closeForm()">キャンセル</button>
+            <h2 id="form-title">新規追加</h2>
+            <div style="width: 70px;"></div> <!-- バランス用 -->
+        </div>
+        <div class="form-body">
+            <input type="hidden" id="outfit-id">
+            
+            <div class="form-group">
+                <label>コーデの名前</label>
+                <input type="text" id="input-name" placeholder="例: 夏のカジュアルデート">
+            </div>
+            
+            <div class="form-group">
+                <label>トップス</label>
+                <input type="text" id="input-tops" placeholder="例: 白のTシャツ">
+            </div>
+            
+            <div class="form-group">
+                <label>ボトムス</label>
+                <input type="text" id="input-bottoms" placeholder="例: デニムパンツ">
+            </div>
+            
+            <div class="form-group">
+                <label>靴</label>
+                <input type="text" id="input-shoes" placeholder="例: 黒のスニーカー">
+            </div>
+            
+            <div class="form-group">
+                <label>アクセサリー</label>
+                <input type="text" id="input-accessory" placeholder="例: シルバーネックレス">
+            </div>
+            
+            <div class="form-group">
+                <label>カバン</label>
+                <input type="text" id="input-bag" placeholder="例: キャンバストート">
+            </div>
+            
+            <div class="form-group">
+                <label>メモ</label>
+                <textarea id="input-memo" placeholder="例: 歩きやすくてお気に入り。気温25度の日にぴったり。"></textarea>
+            </div>
+            
+            <button class="btn-save" onclick="saveOutfit()">保存する</button>
+        </div>
+    </div>
+
+    <script>
+        // ローカルストレージからデータを取得
+        let outfits = JSON.parse(localStorage.getItem('outfits')) || [];
+
+        // 画面初期化
+        function renderOutfits() {
+            const listContainer = document.getElementById('outfit-list');
+            listContainer.innerHTML = '';
+
+            if (outfits.length === 0) {
+                listContainer.innerHTML = '<div class="empty-state">まだコーデが登録されていません。<br>右上の「＋ 追加」から記録しましょう！</div>';
+                return;
+            }
+
+            // 新しい順に表示
+            [...outfits].reverse().forEach(outfit => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h2>${escapeHTML(outfit.name) || '名無しコーデ'}</h2>
+                        <div class="card-actions">
+                            <button class="btn-edit" onclick="editOutfit(${outfit.id})">編集</button>
+                            <button class="btn-delete" onclick="deleteOutfit(${outfit.id})">削除</button>
+                        </div>
+                    </div>
+                    ${createItemRow('トップス', outfit.tops)}
+                    ${createItemRow('ボトムス', outfit.bottoms)}
+                    ${createItemRow('靴', outfit.shoes)}
+                    ${createItemRow('アクセサリー', outfit.accessory)}
+                    ${createItemRow('カバン', outfit.bag)}
+                    ${outfit.memo ? `<div class="memo-box">${escapeHTML(outfit.memo).replace(/\n/g, '<br>')}</div>` : ''}
+                `;
+                listContainer.appendChild(card);
+            });
+        }
+
+        // 行のHTML生成
+        function createItemRow(label, value) {
+            if (!value) return ''; // 値がない場合は表示しない
+            return `
+                <div class="item-row">
+                    <div class="item-label">${label}</div>
+                    <div class="item-value">${escapeHTML(value)}</div>
+                </div>
+            `;
+        }
+
+        // フォームを開く
+        function openForm(id = null) {
+            const modal = document.getElementById('form-modal');
+            const title = document.getElementById('form-title');
+            
+            // フォームリセット
+            document.getElementById('outfit-id').value = '';
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-tops').value = '';
+            document.getElementById('input-bottoms').value = '';
+            document.getElementById('input-shoes').value = '';
+            document.getElementById('input-accessory').value = '';
+            document.getElementById('input-bag').value = '';
+            document.getElementById('input-memo').value = '';
+
+            if (id) {
+                // 編集モード
+                title.textContent = 'コーデを編集';
+                const outfit = outfits.find(o => o.id === id);
+                if (outfit) {
+                    document.getElementById('outfit-id').value = outfit.id;
+                    document.getElementById('input-name').value = outfit.name || '';
+                    document.getElementById('input-tops').value = outfit.tops || '';
+                    document.getElementById('input-bottoms').value = outfit.bottoms || '';
+                    document.getElementById('input-shoes').value = outfit.shoes || '';
+                    document.getElementById('input-accessory').value = outfit.accessory || '';
+                    document.getElementById('input-bag').value = outfit.bag || '';
+                    document.getElementById('input-memo').value = outfit.memo || '';
+                }
+            } else {
+                // 新規モード
+                title.textContent = '新規追加';
+            }
+            
+            modal.style.display = 'flex';
+        }
+
+        // フォームを閉じる
+        function closeForm() {
+            document.getElementById('form-modal').style.display = 'none';
+        }
+
+        // コーデの保存
+        function saveOutfit() {
+            const id = document.getElementById('outfit-id').value;
+            
+            const newOutfit = {
+                id: id ? parseInt(id) : Date.now(),
+                name: document.getElementById('input-name').value.trim(),
+                tops: document.getElementById('input-tops').value.trim(),
+                bottoms: document.getElementById('input-bottoms').value.trim(),
+                shoes: document.getElementById('input-shoes').value.trim(),
+                accessory: document.getElementById('input-accessory').value.trim(),
+                bag: document.getElementById('input-bag').value.trim(),
+                memo: document.getElementById('input-memo').value.trim(),
+            };
+
+            if (id) {
+                // 既存の更新
+                const index = outfits.findIndex(o => o.id === parseInt(id));
+                if (index > -1) outfits[index] = newOutfit;
+            } else {
+                // 新規追加
+                outfits.push(newOutfit);
+            }
+
+            // ローカルストレージに保存して再描画
+            localStorage.setItem('outfits', JSON.stringify(outfits));
+            closeForm();
+            renderOutfits();
+        }
+
+        // コーデの削除
+        function deleteOutfit(id) {
+            if (confirm('このコーデを削除してもよろしいですか？')) {
+                outfits = outfits.filter(o => o.id !== id);
+                localStorage.setItem('outfits', JSON.stringify(outfits));
+                renderOutfits();
+            }
+        }
+
+        // コーデの編集
+        function editOutfit(id) {
+            openForm(id);
+        }
+
+        // XSS対策のサニタイズ処理
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag])
+            );
+        }
+
+        // 初期表示
+        renderOutfits();
+    </script>
+</body>
+</html>
